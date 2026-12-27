@@ -17,6 +17,14 @@ async function connectToDatabase() {
 // 2. Send SMS function
 /////////////////////////////////
 async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
+  console.log(
+    "Sending SMS to:",
+    phone,
+    "Voucher Code:",
+    voucherCode,
+    name,
+    planHours,
+  );
   const sender = process.env.GIANTSMS_SENDER_ID || "D.C WIFI";
   const username = process.env.GIANTSMS_CLIENT_KEY || `LdaVRtuH`;
   const password = process.env.GIANTSMS_CLIENT_SECRET || `lAjprWbOnh`;
