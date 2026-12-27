@@ -8,7 +8,7 @@ async function connectToDatabase() {
     `mongodb://ernestbaahfosu_db_user:FxQwO6M4IQ5OJu2w@ac-r24q5ra-shard-00-00.jp5gtms.mongodb.net:27017,ac-r24q5ra-shard-00-01.jp5gtms.mongodb.net:27017,ac-r24q5ra-shard-00-02.jp5gtms.mongodb.net:27017/?ssl=true&replicaSet=atlas-c55c9q-shard-0&authSource=admin`,
   );
   await client.connect();
-  console.log("Connected to MongoDB 02");
+
   cachedDb = client.db(`dcwifi`);
   return cachedDb;
 }
@@ -20,9 +20,7 @@ exports.handler = async (event) => {
 
   // 1. Verify Paystack signature
   const signature = event.headers["x-paystack-signature"];
-  const paystackSecretKey =
-    process.env.PAYSTACK_SECRET_KEY ||
-    "sk_test_c3ec55e6de65f57982f4ca668f898c31ab472907";
+  const paystackSecretKey = "sk_test_c3ec55e6de65f57982f4ca668f898c31ab472907";
   const hash = crypto
     .createHmac("sha512", paystackSecretKey)
     .update(event.body)
