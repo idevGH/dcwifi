@@ -63,13 +63,15 @@ exports.handler = async (event) => {
       createdAt: new Date(),
     });
 
-    // Trigger Paystack Mobile Money charge
+    // Trigger Paystack Mobile Money
+    const paystackSecretKey =
+      "sk_test_8e5ddc6e715198f2768434be774b4f77bf882cb1"; // Replace with your actual Paystack secret key
     const paystackRes = await fetch(
       "https://api.paystack.co/transaction/initialize",
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${"sk_test_4a4eab6023bf0090b51c492ded90b7aa94725c4f"}`,
+          Authorization: `Bearer ${paystackSecretKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
