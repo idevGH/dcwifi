@@ -16,7 +16,7 @@ async function connectToDatabase() {
 }
 // 2. Send SMS function
 /////////////////////////////////
-/*
+
 async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
   console.log(
     "Sending SMS to:",
@@ -73,7 +73,7 @@ async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
   }
 
   return { sent: true, response: data };
-}*/
+}
 
 /////////////////////////////////
 /// 2. Handle Paystack webhook
@@ -86,7 +86,7 @@ exports.handler = async (event) => {
 
   // 1. Verify Paystack signature
   const signature = event.headers["x-paystack-signature"];
-  const paystackSecretKey = "sk_test_c3ec55e6de65f57982f4ca668f898c31ab472907";
+  const paystackSecretKey = "sk_test_a5e91614a3a083b62dad534aff53ddb109151066";
   const hash = crypto
     .createHmac("sha512", paystackSecretKey)
     .update(event.body)
