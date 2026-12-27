@@ -122,14 +122,14 @@ exports.handler = async (event) => {
   const voucherCode = voucher?.value?.code || voucher?.code || null;
 
   // Adding sending SMS functionality after voucher assignment
-  if (voucherCode) {
-    const smsResult = await sendVoucherSms({
-      phone: tx.phone,
-      name: tx.name,
-      voucherCode,
-      planHours: tx.planHours,
-    });
-  }
+  // if (voucherCode) {
+  //   const smsResult = await sendVoucherSms({
+  //     phone: tx.phone,
+  //     name: tx.name,
+  //     voucherCode,
+  //     planHours: tx.planHours,
+  //   });
+  // }
 
   // 4. Update transaction record
   await db.collection("transactions").updateOne(
