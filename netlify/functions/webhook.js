@@ -16,6 +16,7 @@ async function connectToDatabase() {
 }
 // 2. Send SMS function
 /////////////////////////////////
+/*
 async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
   console.log(
     "Sending SMS to:",
@@ -72,7 +73,7 @@ async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
   }
 
   return { sent: true, response: data };
-}
+}*/
 
 /////////////////////////////////
 /// 2. Handle Paystack webhook
