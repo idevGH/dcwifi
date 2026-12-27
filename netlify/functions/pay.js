@@ -92,6 +92,7 @@ exports.handler = async (event) => {
 
     const data = await paystackRes.json();
     console.log("Paystack response:", data);
+    console.log("Reference:", reference);
     if (!data.status) {
       return {
         statusCode: 400,
