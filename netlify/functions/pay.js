@@ -64,7 +64,7 @@ exports.handler = async (event) => {
     });
 
     // 3. Initialize Paystack transaction for the official Payment UI
-    const paysstackKey = `sk_test_d729708663b2dcb18d9afaa68ffcfab563818bb7`;
+    const paysstackKey = `sk_test_fc251a5f546e26130792db94365557d8b3cda304`;
     const paystackRes = await fetch(
       "https://api.paystack.co/transaction/initialize",
       {
