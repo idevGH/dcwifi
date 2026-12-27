@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>D.C WIFI — Buy Voucher</title>
+    <!-- Paystack Inline Payment UI -->
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      body {
+        background: #0f172a;
+        color: #f8fafc;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .card {
+        background: #1e293b;
+        width: 100%;
+        max-width: 400px;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+        border: 1px solid #334155;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+
+      .header h1 {
+        font-size: 1.5rem;
+        color: #38bdf8;
+        letter-spacing: 0.5px;
+      }
+
+      .header p {
+        font-size: 0.875rem;
+        color: #94a3b8;
+        margin-top: 4px;
+      }
+
+      .form-group {
+        margin-bottom: 14px;
+      }
+
+      label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 6px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 0.95rem;
+        outline: none;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: #38bdf8;
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        margin-top: 6px;
+        border: none;
+        border-radius: 10px;
+        background: #0284c7;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      button:hover {
+        background: #0369a1;
+      }
+
+      button:disabled {
+        background: #475569;
+        cursor: not-allowed;
+      }
+
+      #statusBox {
+        margin-top: 16px;
+        padding: 14px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        text-align: center;
+        display: none;
+        line-height: 1.5;
+      }
+
+      .status-info {
+        background: rgba(56, 189, 248, 0.15);
+        border: 1px solid #38bdf8;
+        color: #e0f2fe;
+      }
+
+      .status-error {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid #ef4444;
+        color: #fee2e2;
+      }
+
+      .status-success {
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid #22c55e;
+        color: #dcfce7;
+      }
+
+      .voucher-code {
+        display: block;
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: 3px;
+        margin: 10px 0;
+        padding: 10px;
+        background: #0f172a;
+        border-radius: 8px;
+        border: 1px dashed #22c55e;
+        color: #4ade80;
+      }
+
+      .copy-btn {
+        background: #16a34a;
+        padding: 8px 14px;
+        font-size: 0.85rem;
+        margin-top: 4px;
+      }
+
+      .copy-btn:hover {
+        background: #15803d;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="header">
+        <h1>D.C WIFI</h1>
+        <p>Fast Internet · Pay with Paystack</p>
+      </div>
+
+      <form id="buyForm">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input
+            id="name"
+            type="text"
+            placeholder="e.g. Kwame Mensah"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="plan">Select Bundle</label>
+          <select id="plan" required>
+            <option value="1" data-amount="2">1 Hour — GHS 2.00</option>
+            <option value="24" data-amount="5">
+              24 Hours (Daily) — GHS 5.00
+            </option>
+            <option value="168" data-amount="25">
+              7 Days (Weekly) — GHS 25.00
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input
+            id="phone"
+            type="tel"
+            placeholder="024XXXXXXX"
+            pattern="[0-9]{10}"
+            maxlength="10"
+            required
+          />
+        </div>
+
+        <button type="submit" id="submitBtn">Continue to Payment</button>
+      </form>
+
+      <div id="statusBox"></div>
+    </div>
+
+    <script>
+      const PAYSTACK_PUBLIC_KEY =
+        "pk_test_40a1bd9275ba006e0428348e9f44b3f37198f396"; // replace with pk_live_... in production
+
+      const form = document.getElementById("buyForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const statusBox = document.getElementById("statusBox");
+      let pollTimer = null;
+
+      function showStatus(html, type) {
+        statusBox.className = `status-${type}`;
+        statusBox.innerHTML = html;
+        statusBox.style.display = "block";
+      }
+
+      function copyCode(code) {
+        navigator.clipboard.writeText(code).then(() => {
+          const btn = document.getElementById("copyBtn");
+          if (btn) btn.textContent = "Copied!";
+        });
+      }
+
+      function pollForVoucher(reference) {
+        let attempts = 0;
+        const maxAttempts = 40;
+
+        pollTimer = setInterval(async () => {
+          attempts++;
+          if (attempts > maxAttempts) {
+            clearInterval(pollTimer);
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Continue to Payment";
+            showStatus(
+              "Timed out waiting for voucher. If you paid, contact support with your phone number.",
+              "error",
+            );
+            return;
+          }
+
+          try {
+            const statusRes = await fetch(
+              `/.netlify/functions/status?reference=${encodeURIComponent(reference)}`,
+            );
+            const statusData = await statusRes.json();
+
+            if (statusData.status === "success" && statusData.voucherCode) {
+              clearInterval(pollTimer);
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Buy Another Voucher";
+              showStatus(
+                `Payment confirmed, <strong>${statusData.name}</strong>!<br/>Your D.C WIFI code is:
+               <span class="voucher-code">${statusData.voucherCode}</span>
+               <button type="button" id="copyBtn" class="copy-btn" onclick="copyCode('${statusData.voucherCode}')">Copy Code</button>`,
+                "success",
+              );
+            }
+          } catch (_) {
+            // Keep polling on temporary network hiccups
+          }
+        }, 3000);
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (pollTimer) clearInterval(pollTimer);
+
+        const plan = document.getElementById("plan");
+        const name = document.getElementById("name").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const amount = Number(plan.options[plan.selectedIndex].dataset.amount);
+        const planHours = Number(plan.value);
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Loading payment...";
+        showStatus("Preparing Paystack checkout...", "info");
+
+        try {
+          const res = await fetch("/.netlify/functions/pay", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, phone, amount, planHours }),
+          });
+
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || "Could not initialize payment.");
+          }
+
+          // Open Paystack's official Payment UI popup
+          const handler = PaystackPop.setup({
+            key: `pk_test_40a1bd9275ba006e0428348e9f44b3f37198f396`,
+            email: data.email,
+            amount: data.amount,
+            currency: "GHS",
+            ref: data.reference,
+            channels: ["mobile_money"],
+            callback: function () {
+              showStatus(
+                "Payment received! Fetching your D.C WIFI code...",
+                "info",
+              );
+              submitBtn.textContent = "Fetching voucher...";
+              pollForVoucher(data.reference);
+            },
+            onClose: function () {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Continue to Payment";
+              showStatus(
+                "Payment window closed. You can try again anytime.",
+                "error",
+              );
+            },
+          });
+
+          handler.openIframe();
+        } catch (err) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Continue to Payment";
+          showStatus(err.message, "error");
+        }
+      });
+    </script>
+  </body>
+</html>

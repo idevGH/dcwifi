@@ -1,0 +1,15 @@
+{
+  "name": "d.c-wifi",
+  "version": "1.0.0",
+  "description": "A wifi login and voucher purchase page",
+  "author": "Khontrol",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mongodb": "^8.0.0"
+  }
+}
