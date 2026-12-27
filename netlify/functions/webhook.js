@@ -86,7 +86,7 @@ exports.handler = async (event) => {
 
   // 1. Verify Paystack signature
   const signature = event.headers["x-paystack-signature"];
-  const paystackSecretKey = "sk_test_a5e91614a3a083b62dad534aff53ddb109151066";
+  const paystackSecretKey = "sk_test_d729708663b2dcb18d9afaa68ffcfab563818bb7";
   const hash = crypto
     .createHmac("sha512", paystackSecretKey)
     .update(event.body)
