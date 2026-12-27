@@ -63,6 +63,8 @@ exports.handler = async (event) => {
       createdAt: new Date(),
     });
 
+    alert("Transaction saved successfully");
+
     // 3. Initialize Paystack transaction for the official Payment UI
     const paysstackKey = `sk_test_c3ec55e6de65f57982f4ca668f898c31ab472907`;
     const paystackRes = await fetch(
@@ -89,6 +91,7 @@ exports.handler = async (event) => {
     );
 
     const data = await paystackRes.json();
+    console.log("Paystack response:", data);
     if (!data.status) {
       return {
         statusCode: 400,
