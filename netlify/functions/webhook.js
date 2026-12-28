@@ -1,24 +1,25 @@
 const crypto = require("crypto");
 const { MongoClient } = require("mongodb");
-// const { connectToDatabase } = require("./db");
-// const { sendVoucherSms } = require("./sendSms");
 
 let cachedDb = null;
+
 async function connectToDatabase() {
   if (cachedDb) return cachedDb;
-  const client = new MongoClient(
-    `mongodb://ernestbaahfosu_db_user:FxQwO6M4IQ5OJu2w@ac-r24q5ra-shard-00-00.jp5gtms.mongodb.net:27017,ac-r24q5ra-shard-00-01.jp5gtms.mongodb.net:27017,ac-r24q5ra-shard-00-02.jp5gtms.mongodb.net:27017/?ssl=true&replicaSet=atlas-c55c9q-shard-0&authSource=admin`,
-  );
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("Missing MONGODB_URI environment variable");
+  }
+  const client = new MongoClient(uri);
   await client.connect();
-  console.log("Connected to MongoDB 02");
-  cachedDb = client.db(`dcwifi`);
+  console.log("Connected to MongoDB");
+  cachedDb = client.db("dcwifi");
   return cachedDb;
 }
 
 async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
   const sender = process.env.GIANTSMS_SENDER_ID || "D.C WIFI";
-  const username = process.env.GIANTSMS_CLIENT_KEY || `LdaVRtuH`;
-  const password = process.env.GIANTSMS_CLIENT_SECRET || `lAjprWbOnh`;
+  const username = process.env.GIANTSMS_CLIENT_KEY;
+  const password = process.env.GIANTSMS_CLIENT_SECRET;
 
   if (!phone || !voucherCode) {
     console.warn("GiantSMS skipped: missing phone or voucher code");
@@ -70,17 +71,14 @@ exports.handler = async (event) => {
     return { statusCode: 405, body: "Method Not Allowed" };
   }
 
-  const paysstackKey = `sk_test_fc2 51a5f546e26130792db94365557d8b3cda304`;
   const secretKey =
     process.env.PAYSTACK_SECRET_KEY ||
-    paysstackKey ||
-    "sk_test_fc251a5f546e26130792db94365557d8b3cda304";
+    `sk_test_fc251a5f546e26130792db94365557d8b3cda304`;
   if (!secretKey) {
     console.error("Missing PAYSTACK_SECRET_KEY env variable");
     return { statusCode: 500, body: "Server configuration error" };
   }
 
-  // Case-insensitive header lookup
   const signature =
     event.headers["x-paystack-signature"] ||
     event.headers["X-Paystack-Signature"];
@@ -113,12 +111,10 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: "Transaction not found" };
   }
 
-  // Already assigned a voucher
   if (tx.status === "success" && tx.voucherCode) {
     return { statusCode: 200, body: "Already processed" };
   }
 
-  // Atomically claim one unused voucher
   const voucher = await db
     .collection("vouchers")
     .findOneAndUpdate(
@@ -142,12 +138,22 @@ exports.handler = async (event) => {
 
   if (voucherCode) {
     try {
-      await sendVoucherSms({
+      const smsResult = await sendVoucherSms({
         phone: tx.phone,
         name: tx.name,
         voucherCode,
         planHours: tx.planHours,
       });
+
+      await db.collection("transactions").updateOne(
+        { reference },
+        {
+          $set: {
+            smsSent: smsResult.sent,
+            smsSentAt: smsResult.sent ? new Date() : null,
+          },
+        },
+      );
     } catch (smsErr) {
       console.error("SMS send failed:", smsErr.message);
     }
