@@ -1,8 +1,7 @@
 const crypto = require("crypto");
-const { MongoClient } = require("mongodb");
-// const sendVoucherSms = require("./sendSms");
+// const { connectToDatabase } = require("./db");
+// const { sendVoucherSms } = require("./sendSms");
 
-// 1. Connect to MongoDB
 let cachedDb = null;
 async function connectToDatabase() {
   if (cachedDb) return cachedDb;
@@ -10,22 +9,12 @@ async function connectToDatabase() {
     `mongodb://ernestbaahfosu_db_user:FxQwO6M4IQ5OJu2w@ac-r24q5ra-shard-00-00.jp5gtms.mongodb.net:27017,ac-r24q5ra-shard-00-01.jp5gtms.mongodb.net:27017,ac-r24q5ra-shard-00-02.jp5gtms.mongodb.net:27017/?ssl=true&replicaSet=atlas-c55c9q-shard-0&authSource=admin`,
   );
   await client.connect();
-
+  console.log("Connected to MongoDB 02");
   cachedDb = client.db(`dcwifi`);
   return cachedDb;
 }
-// 2. Send SMS function
-/////////////////////////////////
 
 async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
-  console.log(
-    "Sending SMS to:",
-    phone,
-    "Voucher Code:",
-    voucherCode,
-    name,
-    planHours,
-  );
   const sender = process.env.GIANTSMS_SENDER_ID || "D.C WIFI";
   const username = process.env.GIANTSMS_CLIENT_KEY || `LdaVRtuH`;
   const password = process.env.GIANTSMS_CLIENT_SECRET || `lAjprWbOnh`;
@@ -75,24 +64,33 @@ async function sendVoucherSms({ phone, name, voucherCode, planHours }) {
   return { sent: true, response: data };
 }
 
-/////////////////////////////////
-/// 2. Handle Paystack webhook
-
 exports.handler = async (event) => {
-  console.log("Webhook event received:", event);
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: "Method Not Allowed" };
   }
 
-  // 1. Verify Paystack signature
-  const signature = event.headers["x-paystack-signature"];
-  const paystackSecretKey = "sk_test_fc251a5f546e26130792db94365557d8b3cda304";
+  const paysstackKey = `sk_test_fc2 51a5f546e26130792db94365557d8b3cda304`;
+  const secretKey =
+    process.env.PAYSTACK_SECRET_KEY ||
+    paysstackKey ||
+    "sk_test_fc251a5f546e26130792db94365557d8b3cda304";
+  if (!secretKey) {
+    console.error("Missing PAYSTACK_SECRET_KEY env variable");
+    return { statusCode: 500, body: "Server configuration error" };
+  }
+
+  // Case-insensitive header lookup
+  const signature =
+    event.headers["x-paystack-signature"] ||
+    event.headers["X-Paystack-Signature"];
+
   const hash = crypto
-    .createHmac("sha512", paystackSecretKey)
-    .update(event.body)
+    .createHmac("sha512", secretKey)
+    .update(event.body || "")
     .digest("hex");
 
-  if (hash !== signature) {
+  if (!signature || hash !== signature) {
+    console.warn("Invalid Paystack webhook signature");
     return { statusCode: 401, body: "Invalid signature" };
   }
 
@@ -101,47 +99,58 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: "Ignored" };
   }
 
-  const reference = payload.data.reference;
-  const db = await connectToDatabase();
+  const reference = payload.data?.reference;
+  if (!reference) {
+    return { statusCode: 200, body: "No reference" };
+  }
 
-  // 2. Find the transaction and prevent duplicate voucher assignment
+  const db = await connectToDatabase();
   const tx = await db.collection("transactions").findOne({ reference });
-  if (!tx || tx.status === "success") {
+
+  if (!tx) {
+    console.warn("Transaction not found for reference:", reference);
+    return { statusCode: 200, body: "Transaction not found" };
+  }
+
+  // Already assigned a voucher
+  if (tx.status === "success" && tx.voucherCode) {
     return { statusCode: 200, body: "Already processed" };
   }
 
-  // 3. Atomically claim one unused voucher from MongoDB
+  // Atomically claim one unused voucher
   const voucher = await db
     .collection("vouchers")
     .findOneAndUpdate(
-      { planHours: tx.planHours, sold: false },
+      { planHours: Number(tx.planHours), sold: false },
       { $set: { sold: true, reference, soldTo: tx.name, soldAt: new Date() } },
       { returnDocument: "after" },
     );
 
   const voucherCode = voucher?.value?.code || voucher?.code || null;
 
-  // Adding sending SMS functionality after voucher assignment
-  // if (voucherCode) {
-  //   const smsResult = await sendVoucherSms({
-  //     phone: tx.phone,
-  //     name: tx.name,
-  //     voucherCode,
-  //     planHours: tx.planHours,
-  //   });
-  // }
-
-  // 4. Update transaction record
   await db.collection("transactions").updateOne(
     { reference },
     {
       $set: {
-        status: "success",
+        status: voucherCode ? "success" : "no_voucher",
         voucherCode,
         paidAt: new Date(),
       },
     },
   );
+
+  if (voucherCode) {
+    try {
+      await sendVoucherSms({
+        phone: tx.phone,
+        name: tx.name,
+        voucherCode,
+        planHours: tx.planHours,
+      });
+    } catch (smsErr) {
+      console.error("SMS send failed:", smsErr.message);
+    }
+  }
 
   return { statusCode: 200, body: "OK" };
 };
